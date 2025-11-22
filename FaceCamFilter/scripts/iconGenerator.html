@@ -1,0 +1,58 @@
+/**
+* Simple Icon Creator Script
+* Run this in a browser console to generate proper icon files
+*/
+
+function createIcon(size) {
+const canvas = document.createElement('canvas');
+canvas.width = size;
+canvas.height = size;
+const ctx = canvas.getContext('2d');
+
+// Background with gradient
+const gradient = ctx.createLinearGradient(0, 0, size, size);
+gradient.addColorStop(0, '#6366f1');
+gradient.addColorStop(1, '#8b5cf6');
+ctx.fillStyle = gradient;
+ctx.fillRect(0, 0, size, size);
+
+// Create face icon
+ctx.fillStyle = 'white';
+
+// Face circle
+const centerX = size / 2;
+const centerY = size / 2;
+const faceRadius = size * 0.35;
+
+ctx.beginPath();
+ctx.arc(centerX, centerY, faceRadius, 0, 2 * Math.PI);
+ctx.fill();
+
+// Eyes
+const eyeSize = size * 0.05;
+const eyeOffsetX = size * 0.1;
+const eyeOffsetY = size * 0.08;
+
+ctx.fillStyle = '#6366f1';
+ctx.beginPath();
+ctx.arc(centerX - eyeOffsetX, centerY - eyeOffsetY, eyeSize, 0, 2 * Math.PI);
+ctx.fill();
+
+ctx.beginPath();
+ctx.arc(centerX + eyeOffsetX, centerY - eyeOffsetY, eyeSize, 0, 2 * Math.PI);
+ctx.fill();
+
+// Smile
+ctx.strokeStyle = '#6366f1';
+ctx.lineWidth = size * 0.03;
+ctx.beginPath();
+ctx.arc(centerX, centerY + eyeOffsetY, size * 0.15, 0, Math.PI);
+ctx.stroke();
+
+return canvas.toDataURL('image/png');
+}
+
+// Generate base64 data for different sizes
+console.log('16x16:', createIcon(16));
+console.log('48x48:', createIcon(48));
+console.log('128x128:', createIcon(128));

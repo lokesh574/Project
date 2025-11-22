@@ -1,0 +1,141 @@
+<!DOCTYPE html>\n<html lang=\"en\">\n
+
+<head>\n
+    <meta charset=\"UTF-8\">\n
+    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n <title>MediaPipe Debug Test</title>\n
+    <style>
+        \n body {
+            \n font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            \n background: linear-gradient(135deg, #1a1a1a 0%, #2d2d30 100%);
+            \n color: #ffffff;
+            \n margin: 0;
+            \n padding: 20px;
+            \n min-height: 100vh;
+            \n
+        }
+
+        \n .container {
+            \n max-width: 1200px;
+            \n margin: 0 auto;
+            \n
+        }
+
+        \n h1 {
+            \n text-align: center;
+            \n color: #4CAF50;
+            \n margin-bottom: 30px;
+            \n
+        }
+
+        \n .test-section {
+            \n background: rgba(255, 255, 255, 0.1);
+            \n border-radius: 10px;
+            \n padding: 20px;
+            \n margin: 20px 0;
+            \n border: 1px solid rgba(255, 255, 255, 0.2);
+            \n
+        }
+
+        \n .test-button {
+            \n background: linear-gradient(135deg, #4CAF50, #45a049);
+            \n color: white;
+            \n border: none;
+            \n padding: 12px 24px;
+            \n border-radius: 6px;
+            \n cursor: pointer;
+            \n font-size: 16px;
+            \n margin: 10px;
+            \n transition: all 0.3s ease;
+            \n
+        }
+
+        \n .test-button:hover {
+            \n transform: translateY(-2px);
+            \n box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+            \n
+        }
+
+        \n .test-button:disabled {
+            \n background: #666;
+            \n cursor: not-allowed;
+            \n transform: none;
+            \n
+        }
+
+        \n .console-output {
+            \n background: #0a0a0a;
+            \n color: #00ff00;
+            \n padding: 15px;
+            \n border-radius: 5px;
+            \n font-family: 'Courier New', monospace;
+            \n font-size: 14px;
+            \n max-height: 400px;
+            \n overflow-y: auto;
+            \n white-space: pre-wrap;
+            \n word-wrap: break-word;
+            \n border: 1px solid #333;
+            \n
+        }
+
+        \n .status-indicator {
+            \n display: inline-block;
+            \n width: 12px;
+            \n height: 12px;
+            \n border-radius: 50%;
+            \n margin-right: 8px;
+            \n
+        }
+
+        \n .status-success {
+            background: #4CAF50;
+        }
+
+        \n .status-warning {
+            background: #FFC107;
+        }
+
+        \n .status-error {
+            background: #F44336;
+        }
+
+        \n .status-info {
+            background: #2196F3;
+        }
+
+        \n .grid {
+            \n display: grid;
+            \n grid-template-columns: 1fr 1fr;
+            \n gap: 20px;
+            \n
+        }
+
+        \n @media (max-width: 768px) {
+            \n .grid {
+                \n grid-template-columns: 1fr;
+                \n
+            }
+
+            \n
+        }
+
+        \n
+    </style>\n
+</head>\n
+
+<body>\n <div class=\"container\">\n <h1>🔬 MediaPipe Debug & Test Suite</h1>\n \n <div class=\"test-section\">\n <h2>🚀
+                Quick Tests</h2>\n <button class=\"test-button\" onclick=\"testBasicLoading()\">Test Basic
+                Loading</button>\n <button class=\"test-button\" onclick=\"testScriptLoading()\">Test Script
+                Loading</button>\n <button class=\"test-button\" onclick=\"testExtensionContext()\">Test Extension
+                Context</button>\n <button class=\"test-button\" onclick=\"testNetworkConnectivity()\">Test
+                Network</button>\n <button class=\"test-button\" onclick=\"runFullSuite()\">🧪 Run Full Test
+                Suite</button>\n <button class=\"test-button\" onclick=\"clearConsole()\">🗑️ Clear Console</button>\n
+        </div>\n\n <div class=\"grid\">\n <div class=\"test-section\">\n <h2>📊 Test Results</h2>\n <div
+                    id=\"test-results\"></div>\n </div>\n\n <div class=\"test-section\">\n <h2>🌐 Network & CDN Tests
+                </h2>\n <div id=\"network-results\"></div>\n </div>\n </div>\n\n <div class=\"test-section\">\n <h2>📝
+                Console Output</h2>\n <div id=\"console-output\" class=\"console-output\">Ready for testing...\n</div>\n
+        </div>\n </div>\n\n <!-- Load MediaPipe scripts for testing -->\n
+    <script>\n        const consoleOutput = document.getElementById('console-output'); \n        const testResults = document.getElementById('test-results'); \n        const networkResults = document.getElementById('network-results'); \n\n        function log(message, type = 'info') { \n            const timestamp = new Date().toLocaleTimeString(); \n            const emoji = { \n                info: '💡', \n                success: '✅', \n                warning: '⚠️', \n                error: '❌'\n }; \n            \n            const logMessage = `[${timestamp}] ${emoji[type]} ${message}\\n`; \n            consoleOutput.textContent += logMessage; \n            consoleOutput.scrollTop = consoleOutput.scrollHeight; \n            \n            // Also log to browser console\n            console.log(`[MediaPipe Test] ${message}`);\n        }\n\n        function addResult(testName, status, message) {\n            const result = document.createElement('div');\n            result.style.margin = '8px 0';\n            result.innerHTML = `\n                <span class=\"status-indicator status-${status}\"></span>\n                <strong>${testName}:</strong> ${message}\n            `;\n            testResults.appendChild(result);\n        }\n\n        function addNetworkResult(testName, status, message) {\n            const result = document.createElement('div');\n            result.style.margin = '8px 0';\n            result.innerHTML = `\n                <span class=\"status-indicator status-${status}\"></span>\n                <strong>${testName}:</strong> ${message}\n            `;\n            networkResults.appendChild(result);\n        }\n\n        function clearConsole() {\n            consoleOutput.textContent = 'Console cleared...\\n';\n            testResults.innerHTML = '';\n            networkResults.innerHTML = '';\n        }\n\n        async function testBasicLoading() {\n            log('Starting basic loading test...', 'info');\n            \n            // Test 1: DOM readiness\n            if (document.readyState === 'complete') {\n                addResult('DOM Ready', 'success', 'Document fully loaded');\n                log('DOM is ready', 'success');\n            } else {\n                addResult('DOM Ready', 'warning', 'Document still loading');\n                log('DOM still loading', 'warning');\n            }\n\n            // Test 2: Basic JavaScript functionality\n            try {\n                const testArray = [1, 2, 3];\n                const testPromise = Promise.resolve('test');\n                const testFetch = typeof fetch === 'function';\n                \n                addResult('JavaScript', 'success', 'Basic JS functions working');\n                log('JavaScript environment is functional', 'success');\n            } catch (error) {\n                addResult('JavaScript', 'error', `JS Error: ${error.message}`);\n                log(`JavaScript error: ${error.message}`, 'error');\n            }\n\n            // Test 3: Canvas support\n            try {\n                const canvas = document.createElement('canvas');\n                const ctx = canvas.getContext('2d');\n                if (canvas && ctx) {\n                    addResult('Canvas', 'success', '2D Canvas context available');\n                    log('Canvas support confirmed', 'success');\n                } else {\n                    throw new Error('Canvas context unavailable');\n                }\n            } catch (error) {\n                addResult('Canvas', 'error', error.message);\n                log(`Canvas error: ${error.message}`, 'error');\n            }\n        }\n\n        async function testScriptLoading() {\n            log('Starting MediaPipe script loading test...', 'info');\n            \n            const scripts = [\n                'https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js',\n                'https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js',\n                'https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js',\n                'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js'\n            ];\n\n            for (let i = 0; i < scripts.length; i++) {\n                const src = scripts[i];\n                const scriptName = src.split('/').pop();\n                \n                log(`Loading script ${i + 1}/${scripts.length}: ${scriptName}`, 'info');\n                \n                try {\n                    await loadScript(src);\n                    addResult(`Script ${i + 1}`, 'success', `${scriptName} loaded`);\n                    log(`Successfully loaded: ${scriptName}`, 'success');\n                } catch (error) {\n                    addResult(`Script ${i + 1}`, 'error', `${scriptName} failed: ${error.message}`);\n                    log(`Failed to load ${scriptName}: ${error.message}`, 'error');\n                }\n            }\n\n            // Check if MediaPipe classes are available\n            await new Promise(resolve => setTimeout(resolve, 1000));\n            \n            const classes = ['FaceMesh', 'Camera', 'drawConnectors', 'drawLandmarks'];\n            classes.forEach(className => {\n                if (typeof window[className] !== 'undefined') {\n                    addResult(className, 'success', 'Class available');\n                    log(`${className} class is available`, 'success');\n                } else {\n                    addResult(className, 'warning', 'Class not found');\n                    log(`${className} class not found`, 'warning');\n                }\n            });\n        }\n\n        function loadScript(src) {\n            return new Promise((resolve, reject) => {\n                // Check if already loaded\n                const existingScript = document.querySelector(`script[src=\"${src}\"]`);\n                if (existingScript) {\n                    resolve();\n                    return;\n                }\n\n                const script = document.createElement('script');\n                script.src = src;\n                script.crossOrigin = 'anonymous';\n                script.defer = true;\n\n                const timeout = setTimeout(() => {\n                    reject(new Error('Loading timeout'));\n                }, 15000);\n\n                script.onload = () => {\n                    clearTimeout(timeout);\n                    resolve();\n                };\n\n                script.onerror = () => {\n                    clearTimeout(timeout);\n                    reject(new Error('Network or parsing error'));\n                };\n\n                document.head.appendChild(script);\n            });\n        }\n\n        async function testExtensionContext() {\n            log('Testing Chrome extension context...', 'info');\n            \n            if (typeof chrome !== 'undefined' && chrome.runtime) {\n                addResult('Chrome API', 'success', 'Extension context detected');\n                log('Chrome extension context is available', 'success');\n                \n                if (chrome.runtime.id) {\n                    addResult('Extension ID', 'success', `ID: ${chrome.runtime.id}`);\n                    log(`Extension ID: ${chrome.runtime.id}`, 'info');\n                }\n            } else {\n                addResult('Chrome API', 'warning', 'Not in extension context');\n                log('Not running in Chrome extension context', 'warning');\n            }\n\n            // Test if we can access extension URLs\n            try {\n                if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getURL) {\n                    const testUrl = chrome.runtime.getURL('manifest.json');\n                    addResult('Extension URLs', 'success', 'URL generation works');\n                    log(`Extension URL test: ${testUrl}`, 'info');\n                }\n            } catch (error) {\n                addResult('Extension URLs', 'error', error.message);\n                log(`Extension URL error: ${error.message}`, 'error');\n            }\n        }\n\n        async function testNetworkConnectivity() {\n            log('Testing network connectivity...', 'info');\n            \n            const testUrls = [\n                'https://cdn.jsdelivr.net/',\n                'https://unpkg.com/',\n                'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/package.json'\n            ];\n\n            for (const url of testUrls) {\n                try {\n                    log(`Testing connection to: ${url}`, 'info');\n                    \n                    const controller = new AbortController();\n                    const timeout = setTimeout(() => controller.abort(), 5000);\n                    \n                    const response = await fetch(url, { \n                        signal: controller.signal,\n                        method: 'HEAD',\n                        mode: 'no-cors'\n                    });\n                    \n                    clearTimeout(timeout);\n                    addNetworkResult(url.split('/')[2], 'success', 'Connection successful');\n                    log(`✓ Connected to ${url}`, 'success');\n                } catch (error) {\n                    addNetworkResult(url.split('/')[2], 'error', error.message);\n                    log(`✗ Failed to connect to ${url}: ${error.message}`, 'error');\n                }\n            }\n        }\n\n        async function runFullSuite() {\n            log('🧪 Starting full test suite...', 'info');\n            clearConsole();\n            \n            await testBasicLoading();\n            await new Promise(resolve => setTimeout(resolve, 1000));\n            \n            await testExtensionContext();\n            await new Promise(resolve => setTimeout(resolve, 1000));\n            \n            await testNetworkConnectivity();\n            await new Promise(resolve => setTimeout(resolve, 1000));\n            \n            await testScriptLoading();\n            \n            log('🎉 Full test suite completed!', 'success');\n        }\n\n        // Override console to capture logs\n        const originalConsole = { ...console };\n        console.log = function(...args) {\n            originalConsole.log(...args);\n        };\n        console.error = function(...args) {\n            log(args.join(' '), 'error');\n            originalConsole.error(...args);\n        };\n        console.warn = function(...args) {\n            log(args.join(' '), 'warning');\n            originalConsole.warn(...args);\n        };\n\n        // Auto-start basic test when page loads\n        window.addEventListener('load', () => {\n            log('🚀 MediaPipe Debug Test Suite loaded', 'success');\n            setTimeout(testBasicLoading, 500);\n        });\n    </script>
+    \n
+</body>\n
+
+</html>

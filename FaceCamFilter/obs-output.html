@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FaceCam AR Filters - OBS Output</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+
+        #obsCanvas {
+            width: 100vw;
+            height: 100vh;
+            object-fit: cover;
+            display: block;
+        }
+
+        .status {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: #00ff00;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-family: monospace;
+            z-index: 1000;
+        }
+
+        .status.error {
+            color: #ff0000;
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border-radius: 5px;
+            color: white;
+            font-size: 12px;
+            z-index: 1000;
+        }
+
+        .fps-counter {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            color: #00ff00;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-family: monospace;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="obsCanvas"></canvas>
+    
+    <div class="status" id="status">
+        🔴 Waiting for video stream...
+    </div>
+    
+    <div class="fps-counter" id="fpsCounter">
+        FPS: 0
+    </div>
+    
+    <div class="controls">
+        <div>🎥 FaceCam AR Filters - OBS Output</div>
+        <div>Use this window as Browser Source in OBS Studio</div>
+        <div>Resolution: <span id="resolution">640x480</span></div>
+    </div>
+
+    <script>
+        /**
+         * OBS Output Window - Receives frames from popup
+         * This window displays the processed video for OBS capture
+         */
+        
+        class OBSOutput {
+            constructor() {
+                this.canvas = document.getElementById('obsCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.status = document.getElementById('status');
+                this.fpsCounter = document.getElementById('fpsCounter');
+                this.resolutionDisplay = document.getElementById('resolution');
+                
+                // Frame tracking
+                this.frameCount = 0;
+                this.lastFpsTime = performance.now();
+                this.currentFPS = 0;
+                
+                // Setup canvas
+                this.setupCanvas();
+                
+                // Setup message listener
+                this.setupMessageListener();
+                
+                // Start FPS counter
+                this.startFPSCounter();
+                
+                console.log('📺 OBS Output initialized');
+            }
+            
+            setupCanvas() {
+                // Set canvas size to match window
+                this.resizeCanvas();
+                
+                // Handle window resize
+                window.addEventListener('resize', () => {
+                    this.resizeCanvas();
+                });
+                
+                // Clear canvas initially
+                this.ctx.fillStyle = '#000';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                // Draw placeholder
+                this.drawPlaceholder();
+            }
+            
+            resizeCanvas() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+                this.updateResolutionDisplay();
+            }
+            
+            updateResolutionDisplay() {
+                if (this.resolutionDisplay) {
+                    this.resolutionDisplay.textContent = `${this.canvas.width}x${this.canvas.height}`;
+                }
+            }
+            
+            drawPlaceholder() {
+                const ctx = this.ctx;
+                const centerX = this.canvas.width / 2;
+                const centerY = this.canvas.height / 2;
+                
+                // Draw waiting message
+                ctx.fillStyle = '#333';
+                ctx.font = '24px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('📹 Waiting for FaceCam stream...', centerX, centerY - 20);
+                
+                ctx.fillStyle = '#666';
+                ctx.font = '16px Arial';
+                ctx.fillText('Start camera in FaceCam extension popup', centerX, centerY + 20);
+            }
+            
+            setupMessageListener() {
+                window.addEventListener('message', (event) => {
+                    try {
+                        if (event.data?.type === 'frame') {
+                            this.handleFrame(event.data);
+                        }
+                    } catch (error) {
+                        console.error('❌ Error handling frame message:', error);
+                    }
+                });
+                
+                // Also listen for direct postMessage from popup
+                window.addEventListener('message', (event) => {
+                    if (event.origin !== window.location.origin && 
+                        event.origin !== 'chrome-extension://' + chrome.runtime.id) {
+                        return;
+                    }
+                    
+                    if (event.data?.type === 'frame') {
+                        this.handleFrame(event.data);
+                    }
+                }, false);
+            }
+            
+            handleFrame(frameData) {
+                try {
+                    const { data: imageData, timestamp } = frameData;
+                    
+                    // Create image from data URL
+                    const img = new Image();
+                    img.onload = () => {
+                        try {
+                            // Clear canvas
+                            this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                            
+                            // Calculate scaling to fit canvas while maintaining aspect ratio
+                            const scale = Math.min(
+                                this.canvas.width / img.width,
+                                this.canvas.height / img.height
+                            );
+                            
+                            const scaledWidth = img.width * scale;
+                            const scaledHeight = img.height * scale;
+                            
+                            const x = (this.canvas.width - scaledWidth) / 2;
+                            const y = (this.canvas.height - scaledHeight) / 2;
+                            
+                            // Draw image
+                            this.ctx.drawImage(img, x, y, scaledWidth, scaledHeight);
+                            
+                            // Update status
+                            this.updateStatus('🟢 Streaming active');
+                            
+                            // Count frame
+                            this.frameCount++;
+                            
+                        } catch (error) {
+                            console.error('❌ Error drawing frame:', error);
+                            this.updateStatus('🔴 Frame draw error', true);
+                        }
+                    };
+                    
+                    img.onerror = (error) => {
+                        console.error('❌ Error loading frame image:', error);
+                        this.updateStatus('🔴 Frame load error', true);
+                    };
+                    
+                    img.src = imageData;
+                    
+                } catch (error) {
+                    console.error('❌ Error processing frame:', error);
+                    this.updateStatus('🔴 Frame processing error', true);
+                }
+            }
+            
+            updateStatus(message, isError = false) {
+                if (this.status) {
+                    this.status.textContent = message;
+                    this.status.className = isError ? 'status error' : 'status';
+                }
+            }
+            
+            startFPSCounter() {
+                setInterval(() => {
+                    const now = performance.now();
+                    const elapsed = now - this.lastFpsTime;
+                    
+                    if (elapsed >= 1000) {
+                        this.currentFPS = Math.round((this.frameCount * 1000) / elapsed);
+                        this.frameCount = 0;
+                        this.lastFpsTime = now;
+                        
+                        if (this.fpsCounter) {
+                            this.fpsCounter.textContent = `FPS: ${this.currentFPS}`;
+                        }
+                    }
+                }, 100);
+            }
+        }
+        
+        // Initialize OBS output when page loads
+        let obsOutput = null;
+        
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => {
+                obsOutput = new OBSOutput();
+            });
+        } else {
+            obsOutput = new OBSOutput();
+        }
+        
+        // Handle page visibility for performance
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                console.log('📺 OBS output hidden - reducing performance');
+            } else {
+                console.log('📺 OBS output visible - resuming full performance');
+            }
+        });
+        
+        // Cleanup on unload
+        window.addEventListener('beforeunload', () => {
+            console.log('📺 OBS output closing');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Extension Validation Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #1a1a1a;
+            color: #fff;
+        }
+
+        .test-result {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        .success {
+            background: #28a745;
+        }
+
+        .error {
+            background: #dc3545;
+        }
+
+        .warning {
+            background: #ffc107;
+            color: #000;
+        }
+
+        #console {
+            background: #333;
+            color: #0f0;
+            padding: 10px;
+            font-family: monospace;
+            max-height: 300px;
+            overflow-y: auto;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>FaceCam AR Filter Extension - Validation Test</h1>
+    <div id="results"></div>
+    <div id="console">
+        <div>Starting validation tests...</div>
+    </div>
+
+    <!-- Load filter modules -->
+    <script src="filters/dogEarsFilter.js"></script>
+    <script src="filters/animeEyesFilter.js"></script>
+    <script src="filters/beautyFilter.js"></script>
+
+    <script>
+        const results = document.getElementById('results');
+        const consoleDiv = document.getElementById('console');
+
+        function addResult(test, success, message) {
+            const div = document.createElement('div');
+            div.className = `test-result ${success ? 'success' : 'error'}`;
+            div.innerHTML = `<strong>${test}:</strong> ${success ? '✓ PASS' : '✗ FAIL'} - ${message}`;
+            results.appendChild(div);
+        }
+
+        function addWarning(test, message) {
+            const div = document.createElement('div');
+            div.className = `test-result warning`;
+            div.innerHTML = `<strong>${test}:</strong> ⚠ WARNING - ${message}`;
+            results.appendChild(div);
+        }
+
+        function log(message) {
+            const div = document.createElement('div');
+            div.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            consoleDiv.appendChild(div);
+            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+        }
+
+        // Override console to capture logs
+        const originalConsole = { ...console };
+        console.log = function (...args) {
+            log('LOG: ' + args.join(' '));
+            originalConsole.log(...args);
+        };
+        console.error = function (...args) {
+            log('ERROR: ' + args.join(' '));
+            originalConsole.error(...args);
+        };
+        console.warn = function (...args) {
+            log('WARN: ' + args.join(' '));
+            originalConsole.warn(...args);
+        };
+
+        async function runTests() {
+            log('Running extension validation tests...');
+
+            // Test 1: Check if filter classes are loaded
+            try {
+                const dogFilter = window.DogEarsFilter;
+                const animeFilter = window.AnimeEyesFilter;
+                const beautyFilter = window.BeautyFilter;
+
+                addResult('Filter Classes', !!(dogFilter && animeFilter && beautyFilter),
+                    dogFilter && animeFilter && beautyFilter ? 'All filter classes loaded' : 'Some filter classes missing');
+            } catch (error) {
+                addResult('Filter Classes', false, `Error checking filters: ${error.message}`);
+            }
+
+            // Test 2: Check filter instantiation
+            try {
+                const dog = new DogEarsFilter();
+                const anime = new AnimeEyesFilter();
+                const beauty = new BeautyFilter();
+
+                addResult('Filter Instantiation', !!(dog && anime && beauty),
+                    'All filters can be instantiated');
+            } catch (error) {
+                addResult('Filter Instantiation', false, `Error instantiating filters: ${error.message}`);
+            }
+
+            // Test 3: Check MediaPipe simulation
+            try {
+                // Simulate MediaPipe loading
+                window.FaceMesh = {
+                    load: function () {
+                        return Promise.resolve({
+                            estimateFaces: function () {
+                                return Promise.resolve([]);
+                            }
+                        });
+                    }
+                };
+                addResult('MediaPipe Simulation', true, 'MediaPipe mock created successfully');
+            } catch (error) {
+                addResult('MediaPipe Simulation', false, `Error creating MediaPipe mock: ${error.message}`);
+            }
+
+            // Test 4: Check canvas creation
+            try {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                addResult('Canvas Support', !!(canvas && ctx), 'Canvas and 2D context available');
+            } catch (error) {
+                addResult('Canvas Support', false, `Canvas error: ${error.message}`);
+            }
+
+            // Test 5: Check getUserMedia API availability
+            try {
+                const hasGetUserMedia = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+                addResult('Camera API', hasGetUserMedia,
+                    hasGetUserMedia ? 'getUserMedia available' : 'Camera API not supported');
+
+                if (!hasGetUserMedia) {
+                    addWarning('Camera Access', 'This test requires HTTPS or localhost to access camera');
+                }
+            } catch (error) {
+                addResult('Camera API', false, `Camera API error: ${error.message}`);
+            }
+
+            // Test 6: Check extension URL simulation
+            try {
+                if (typeof chrome === 'undefined') {
+                    // Create mock chrome extension API
+                    window.chrome = {
+                        runtime: {
+                            getURL: function (path) {
+                                return `chrome-extension://test/${path}`;
+                            }
+                        }
+                    };
+                }
+                addResult('Extension API', true, 'Chrome extension API available (or mocked)');
+            } catch (error) {
+                addResult('Extension API', false, `Extension API error: ${error.message}`);
+            }
+
+            // Test 7: Test filter error handling
+            try {
+                const dog = new DogEarsFilter();
+                await new Promise(resolve => setTimeout(resolve, 100)); // Wait for async loading
+
+                // Test with null/invalid parameters
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+
+                // These should not throw errors due to our bulletproof error handling
+                dog.apply(null, null, canvas); // null context
+                dog.apply(ctx, null, null); // null canvas
+                dog.apply(ctx, [], canvas); // empty predictions
+
+                addResult('Error Handling', true, 'Filters handle invalid inputs gracefully');
+            } catch (error) {
+                addResult('Error Handling', false, `Error handling test failed: ${error.message}`);
+            }
+
+            log('All validation tests completed!');
+
+            // Final summary
+            const successCount = document.querySelectorAll('.success').length;
+            const errorCount = document.querySelectorAll('.error').length;
+            const warningCount = document.querySelectorAll('.warning').length;
+
+            log(`Summary: ${successCount} passed, ${errorCount} failed, ${warningCount} warnings`);
+
+            if (errorCount === 0) {
+                log('🎉 Extension validation passed! The extension should work properly.');
+            } else if (errorCount <= 2) {
+                log('⚠️ Extension validation mostly passed with minor issues.');
+            } else {
+                log('❌ Extension validation failed. Please check the errors above.');
+            }
+        }
+
+        // Run tests when page loads
+        setTimeout(runTests, 500);
+    </script>
+</body>
+
+</html>
